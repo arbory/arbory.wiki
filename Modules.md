@@ -122,3 +122,20 @@ $form->addField(new HasMany('attachments', function (FieldSet $fieldSet) {
     $fieldSet->add(new ArboryFile('file'));
 }));
 ```
+
+### Validation
+Validation can be organised using Laravel Form Requests or by defining rules for form field
+```
+$fieldSet->add(new Text('name'))->rules('required')
+```
+Arbory uses Laravel Validator so rules also are defined the same way.
+
+### Hooks
+It's posible to hook some actions before or after arbory actions
+* validate.before
+* create.before
+* create.after
+* update.before
+* update.after
+* delete.before
+* delete.after
