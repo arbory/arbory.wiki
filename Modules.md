@@ -68,3 +68,57 @@ $grid->filter(function (Grid\Filter $filter) {
     $filter->getQuery()->where([...]);
 });
 ```
+
+## Form
+Form structure is defined in `form()` method. Form is used for `create` and `edit` views.
+
+```php
+protected function form(Model $model)
+{
+    return $this->module()->form($model, function (Form $form) {
+        $form->addField(new Text('first_name'));
+        $form->addField(new Text('last_name'));
+    });
+}
+```
+
+To add field to form `addField()` method must be used. Field instances must be created with model attribute names. 
+```php
+$form->addField(new Text('first_name'));
+```
+In edit view field value will be filled automatically.
+
+### Possible field types
+* **Text** - text input
+* **Textarea** - simple HTML textarea
+* **Richtext** - WYSIWYG editor. By Default CK Editor
+* **CompactRichtext** - minimalistic WYSIWYG editor
+* **Checkbox** - standard HTML checkbox. Given value will be saved if checkbox will be checked 
+* **Boolean** - standard HTML checkbox. 1 or 0 will be saved
+* **Select** - HTML select
+* **DateTime** - date picker
+* **Password** - HTML password field
+* **MapCoordinates** - Google MAP point
+* **Slug** - HTML input with integrated API to generate model slug
+* **SpriteIcon** - dropdown with predefined SVG icons
+* **Hidden** - HTML hidden field
+* **ArboryFile** - image upload field
+* **ArboryImage** - file upload field
+
+### Relation types
+* **BelongsTo** - outputs select with related model options
+* **BelongsToMany** - outputs checkbox list with relate model options
+* **HasMany** - outputs nested form with possibility to define multiple related items
+* **HasOne** - outputs nested form with possibility to define single related item
+* **Link** - predefined HasOne relation which consists from _URL_, _title_ and _target_ fields
+* **ObjectRelation** - possibility to link single or multiple Eloquent models to current model
+* **MultipleSelect** - HTML select with possibility to select multiple items
+* **Translatable** - used for i18n fields
+
+Nested forms are defined using field sets
+```php
+$form->addField(new HasMany('attachments', function (FieldSet $fieldSet) {
+    $fieldSet->add(new Text('name'));
+    $fieldSet->add(new ArboryFile('file'));
+}));
+```
