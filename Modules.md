@@ -16,11 +16,30 @@ class UsersController extends Controller
 When controller is created, you need to register it in `routes/admin.php`.
 
 ```php
-Admin::modules()->register(  App\Http\Controllers\Admin\UsersController::class );
+Admin::modules()->register( App\Http\Controllers\Admin\UsersController::class );
 ```
 
 Arbory will automatically generate module slug and register resource routes - `index`, `show`,`create`,`store`,`edit`,`update`,`destroy`.
-In this example index route URI will be `/admin/text/`
+
+> Module slug is generated from controller full class name by throwing out unneeded parts and using `str_slug` method to make it URI friendly. In this example index route URI will be `/admin/text/`, but for controller `App\Http\Controllers\Admin\Product\TagsController::class` it will be `/admin/product-tags/`
+
+### Get module URLs
+```php
+$module->url('index');
+$module->url('activate', ['id' => $userId]);
+```
+
+### API and Dialog routes
+In module registration process two magic routes `api` and `dialog` are registered. These routes allows you to simply access some API or render dialog of module. For example, to access user's API you need to call URI `/admin/users/api/list`. Module automatically finds and call method `listApi` and returns the result. Same logic is used for dialogs. URL's can be made using `$module->url('api', ['api' => 'list'])`
+
+### Custom routes
+If it's necessary, you can define custom routes for your module. Add closure as second parameter for `register()` method and you will get Illuminate Router instance, which allows you to define routes in this module context. 
+```php
+Admin::modules()->register(UsersController::class, function (Router $router) {
+    $router->post('{id}/activate', UsersController::class . '@activate')->name('activate');
+});
+```
+
 
 ## Grid
 
