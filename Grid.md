@@ -1,0 +1,44 @@
+## Definition
+```php
+public function grid()
+{
+    return $this->module()->grid($this->resource(), function (Grid $grid) {
+        $grid->column('first_name', 'First name');
+        $grid->column('last_name');
+        $grid->column('email');
+    });
+}
+```
+If column title isn't defined, name will be used as column title.
+
+### Sortable fields
+```php
+$grid->column('first_name')->sortable();
+```
+
+### Searchable fields
+All grid fields by default are searchable. To disable search for field, you can add `searchable(false)`
+```php
+$grid->column('first_name')->searchable(false);
+```
+
+### Customize column output
+```php
+$grid->column('email', 'Avatar')->display(function ($value) {
+    return '<img src="//www.gravatar.com/avatar/' . md5($value) . '?d=retro" width="32" alt="' . $value . '">';
+});
+```
+
+### Relations
+You can also output object relation fields. All relations will be loaded with eager load.
+```php
+$grid->column('phone.number');
+```
+
+### Custom query
+By default Arbory loads all resources, but if you need custom query to filter out some records, you can use `filter()` method.
+```php
+$grid->filter(function (Grid\Filter $filter) {
+    $filter->getQuery()->where([...]);
+});
+```
