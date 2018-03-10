@@ -144,7 +144,7 @@ $form->addField(new HasMany('attachments', function (FieldSet $fieldSet) {
 
 ### Validation
 Validation can be organised using Laravel Form Requests or by defining rules for form field
-```
+```php
 $fieldSet->add(new Text('name'))->rules('required')
 ```
 Arbory uses Laravel Validator so rules also are defined the same way.
