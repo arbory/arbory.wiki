@@ -1,7 +1,7 @@
 Arbory modules allows you to easily create a CRUD (Create, Read, Update, Delete) interface for your Eloquent Model.
 
 ## Create
-To create a new Arbory module, you need to define a new controller which uses `Crudify` trait and register which Eloquent model will be used
+Currently, there are no php artisan commands to generate an Arbory admin controller. You could either use the default controller make command and adjust file contents or create the file manually. By convention, admin controller files are stored in app/Http/Controllers/Admin/ directory. Admin controller should use `Crudify` trait.
 
 ```php
 class UsersController extends Controller
@@ -22,6 +22,49 @@ Admin::modules()->register( App\Http\Controllers\Admin\UsersController::class );
 Arbory will automatically generate module slug and register resource routes - `index`, `show`,`create`,`store`,`edit`,`update`,`destroy`.
 
 > Module slug is generated from controller full class name by throwing out unneeded parts and using `str_slug` method to make it URI friendly. In this example index route URI will be `/admin/text/`, but for controller `App\Http\Controllers\Admin\Product\TagsController::class` it will be `/admin/product-tags/`
+
+### Adding the module to menu
+
+For the module to show up in the sidebar menu, you need to add it to ```config/arbory.php```:
+
+```php
+...
+
+'menu' => [
+    App\Http\Controllers\Admin\UsersController::class,
+];
+
+...
+```
+
+You can also group controllers into a submenu:
+
+```php
+...
+
+'menu' => [
+    'Products' => [
+        App\Http\Controllers\Admin\ProductController::class,
+        App\Http\Controllers\Admin\CategoryController::class,
+        App\Http\Controllers\Admin\DiagramController::class,
+        App\Http\Controllers\Admin\ProductElementController::class,
+        App\Http\Controllers\Admin\PropertiesController::class, 
+    ],
+];
+
+...
+```
+
+Or give a single controller a different menu item name:
+```php
+...
+
+'menu' => [
+    'Product catalog' => App\Http\Controllers\Admin\ProductController::class,
+];
+
+...
+```
 
 ### Get module URLs
 ```php
