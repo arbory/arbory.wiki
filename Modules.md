@@ -66,6 +66,11 @@ Or give a single controller a different menu item name:
 ...
 ```
 
+### Apply permissions - Important!
+
+After creating and registering the new module, **always** remember to update role permissions associated with the new controller under ```Users > Roles``` section, so that the users can access it.
+Permissions can be viewed by clicking on a specific role.
+
 ### Get module URLs
 ```php
 $module->url('index');
@@ -85,16 +90,19 @@ Admin::modules()->register(UsersController::class, function (Router $router) {
 
 
 ## Grid
+The grid contains rows of records of a specified resource. Each admin controller has a grid available via ```grid()``` method.
 
 ### Definition
 ```php
-public function grid()
+use Arbory\Base\Admin\Grid;
+
+...
+
+public function grid(Grid $grid)
 {
-    return $this->module()->grid($this->resource(), function (Grid $grid) {
-        $grid->column('first_name', 'First name');
-        $grid->column('last_name');
-        $grid->column('email');
-    });
+    $grid->column('first_name', 'First name');
+    $grid->column('last_name');
+    $grid->column('email');
 }
 ```
 If column title isn't defined, name will be used as column title.
@@ -123,13 +131,102 @@ You can also output object relation fields. All relations will be loaded with ea
 $grid->column('phone.number');
 ```
 
-### Custom query
-By default Arbory loads all resources, but if you need custom query to filter out some records, you can use `filter()` method.
+### Tools
+
+This refers to tools available in grid. By default, create and search actions are enabled.
+To enable additional tools, for example, such as filters, you can pass ```'filter'``` to the grid ```tools()``` method.
+To disable tools, remove them from the tools array. There also may be additional steps to enabling/disabling a tool, that depends on its type.
+
 ```php
-$grid->filter(function (Grid\Filter $filter) {
-    $filter->getQuery()->where([...]);
-});
+public function grid(Grid $grid)
+{
+    $grid->tools(['create', 'search', 'filter']);
+    
+    ...
+    
+    return $grid;
+}
 ```
+
+#### Filters
+
+Filters can be added via **filter manager's** ```addFilter()``` method, which accepts column name, label, filter type and an optional parameter of field config.
+
+```php
+public function grid(Grid $grid)
+{
+    $grid->tools(['search', 'create', 'filter']);
+    
+    $grid->column('name');
+
+    $filterManager = $grid->getFilterManager();
+    $filterManager->addTransformer(QueryStringTransformer::class);
+    $filterManager->addFilter('created_at', 'Created at', DateRangeFilterType::class);
+    $filterManager->addFilter('name', 'Name', TextFilterType::class);
+
+    return $grid;
+}
+```
+
+Out of box, Arbory provides following filter types: **date range, range, multi-checkbox, select and text** filter types.
+Filters are located under ```Arbory\Base\Admin\Filter\Types``` namespace.
+
+##### Select & Multi-checkbox filter setup
+
+These filter types need to be instantiated with the field config parameter. Both of these field types use ```SelectTypeConfig```.
+Field values are passed through the config class. Field values should be of type array.
+
+Example of adding a multi-checkbox filter:
+```php
+$filterManager->addFilter(
+    'status',
+    'Status',
+    MultiCheckboxFilterType::class,
+    (new SelectLikeTypeConfig())->setOptions(LoanApplicationStatus::toTranslatedSelectArray())
+);
+```
+
+##### Setting order of grid records
+
+It is also possible to set default order of grid records.
+
+```php
+public function grid(Grid $grid)
+{
+    $grid->tools(['search', 'create']);
+    
+    $grid->column('name');
+    
+    $filter = $grid->getFilter();
+    $filter->setDefaultOrderBy('created_at');
+    $grid->setFilter($filter);
+
+    return $grid;
+}
+```
+
+##### Loading resources with custom query
+By default Arbory loads all resources, but you can create custom query to filter out some records.
+
+```php
+public function grid(Grid $grid)
+{
+    $grid->tools(['search', 'create']);
+    
+    $grid->column('name');
+    
+    $filter = $grid->getFilter();
+    $filter->getQuery()->where('active', 1);
+    $grid->setFilter($filter);
+
+    return $grid;
+}
+```
+
+##### Saving filters
+
+You can save filters by using ```Arbory\Base\Admin\Traits\FilterCrudify;``` trait in an admin controller.
+The filters you save will appear in the grid header as buttons and will work as pre-defined filters.
 
 ## Form
 Form structure is defined in `form()` method. Form is used for `create` and `edit` views.
