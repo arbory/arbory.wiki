@@ -231,21 +231,180 @@ The filters you save will appear in the grid header as buttons and will work as 
 ## Form
 Form structure is defined in `form()` method. Form is used for `create` and `edit` views.
 
+### Defining form fields
+
+Form fields are added in the ```form()``` method of an admin controller.
+If the default form layout is used, the form fields can be added via ```setFields()``` method of ```$form``` object:
+
 ```php
-protected function form(Model $model)
+use Arbory\Base\Admin\Form;
+use Arbory\Base\Admin\Form\FieldSet;
+
+...
+
+public function form(Form $form): Form
 {
-    return $this->module()->form($model, function (Form $form) {
-        $form->addField(new Text('first_name'));
-        $form->addField(new Text('last_name'));
+    $form->setFields(function (Form\FieldSet $fields) {
+        $fields->text('title')->rules('required')->setLabel('Name')->setRows(4);
+        $fields->richtext('description');
+
+        return $fields;
     });
+
+    return $form;
 }
 ```
 
-To add field to form `addField()` method must be used. Field instances must be created with model attribute names. 
-```php
-$form->addField(new Text('first_name'));
-```
 In edit view field value will be filled automatically.
+
+Example of adding fields when form with ```PanelLayout``` is used:
+
+```php
+    protected function form(Form $form, PanelLayout $layout)
+    {
+        $layout->panel('Main', $layout->grid(function (GridLayout $grid) use ($layout) {
+            $grid->column(12, $layout->fields(function (FieldSet $fields) {
+                $fields->text('title')
+                    ->setLabel('title')
+                    ->translatable();
+                $fields->slug('slug', 'title', $this->url('api', 'slug_generator'))
+                    ->translatable();
+                $fields->image('image')->setLabel('Main image (942x666)');
+            }));
+        }));
+        
+        $layout->panel('Calculator', $layout->grid(function (GridLayout $grid) use ($layout) {
+            $grid->column(12, $layout->fields(function (FieldSet $fields) {
+                $fields->belongsTo('calculatorProductGroup')->setLabel('Product group');
+            }));
+        }));
+        
+        $layout->panel('Categories', $layout->grid(function (GridLayout $grid) use ($layout) {
+            $grid->column(12, $layout->fields(function (FieldSet $fields) {
+                $fields->belongsToMany('categories')->rules('required');
+                $fields->belongsToMany('types');
+                $fields->belongsToMany('usages');
+            }));
+        }));
+
+        return $form;
+    }
+```
+
+Nested forms are defined using field sets
+
+```php
+$fields->hasMany('items', function (FieldSet $fieldSet) {
+            $fields->text('name')->translatable();
+            $fields->select('unit')->options(['unit1', 'unit2']);
+        })->sortable()->setLabel('Items');
+```
+
+Only those field types that are registered in Arbory config - ```arbory.field_types``` can be called directly from the ```$fieldSet``` object like so:
+
+```php
+public function form(Form $form): Form
+{
+    $form->setFields(function (Form\FieldSet $fieldSet) {
+        $fieldSet->text('title')->rules('required');
+    });
+    
+    return $form;
+}
+```
+
+Otherwise, the fields need to be added via ```->add()``` like so:
+
+```php
+public function form(Form $form): Form
+{
+    $form->setFields(function (Form\FieldSet $fieldSet) {
+        $fieldSet->add((new VirtualHasOne('info', function (Form\FieldSet $fields) {
+            $fields->text('title');
+            $fields->text('description');
+        })));
+    });
+    
+    return $form;
+}
+```
+
+or, you may add it to the field config and call it directly. 
+Read more about Arbory field type definitions and how to configure them [here](../config.md#field-types).
+
+#### Customising field display
+
+##### Labels
+
+Custom field labels can be set via ```->setLabel()``` method. By default, field label will be generated from passed field name.
+
+##### Width
+
+Width of fields can be modified by ```->setRows()``` method. By default, field is set to 100% width, which translates to
+```->setRows(12)```. Numbers 1-12 can be passed to modify field width. 
+
+### Field validation
+
+[Validation rules](https://laravel.com/docs/9.x/validation#available-validation-rules) can be attached to any field, like so:
+
+```php
+$form->text('title')->rules('required|max:40');
+```
+
+##### Validating translations
+
+```php
+$form->text('title')->translatable()->rules('required');
+```
+
+##### Custom validators
+```arbory_require_one_localized``` - at least one translation exists for this field
+```arbory_file_required``` - file has been uploaded or is being passed in request
+
+Please refer to official [Laravel docs](https://laravel.com/docs/9.x/validation#custom-validation-rules) on how to define custom validation rules.
+
+### Form event listeners (hooks)
+
+It is possible to register form event listeners, which will perform actions at the given time.
+
+Hooks available are:
+
+```validate.before```<br/>
+```create.before```<br/>
+```create.after```<br/>
+```update.before```<br/>
+```update.after```<br/>
+```delete.before```<br/>
+```delete.after```<br/>
+```apply```<br/>
+
+Examples of event registration:
+
+```php
+protected function form(Form $form, PanelLayout $layout)
+{
+    //field definitions
+    
+    $form->addEventListener('create.after', function () use ($form) {
+        $this->afterSave($form);
+    });
+    
+    return $form;
+}
+```
+
+```php
+protected function form(Form $form, PanelLayout $layout)
+{
+    //field definitions
+    
+    $form->addEventListeners(['create.after', 'update.after'], function () use ($form) {
+        $this->afterSave($form);
+    });
+    
+    return $form;
+}
+```
 
 ### Possible field types
 * **Text** - text input
@@ -274,27 +433,3 @@ In edit view field value will be filled automatically.
 * **MultipleSelect** - HTML select with possibility to select multiple items
 * **Translatable** - used for i18n fields
 
-Nested forms are defined using field sets
-```php
-$form->addField(new HasMany('attachments', function (FieldSet $fieldSet) {
-    $fieldSet->add(new Text('name'));
-    $fieldSet->add(new ArboryFile('file'));
-}));
-```
-
-### Validation
-Validation can be organised using Laravel Form Requests or by defining rules for form field
-```php
-$fieldSet->add(new Text('name'))->rules('required')
-```
-Arbory uses Laravel Validator so rules also are defined the same way.
-
-### Hooks
-It's posible to hook some actions before or after arbory actions
-* validate.before
-* create.before
-* create.after
-* update.before
-* update.after
-* delete.before
-* delete.after
