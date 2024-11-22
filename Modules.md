@@ -995,3 +995,66 @@ If multiple sprite sheets are used, it is possible to set a different sprite pat
 ```php
 $fields->icon('icon')->sprite('base_path(path/to/other/sprite-sheet.svg)');
 ```
+
+# Layouts
+
+Layouts are applied to grids and forms via ```layouts()``` method defined in ```Crudify``` trait.
+
+```php
+    /**
+     * Defined layouts.
+     *
+     * @return array
+     */
+    public function layouts()
+    {
+        return [
+            'grid' => Grid\Layout::class,
+            'form' => Form\Layout::class,
+        ];
+    }
+```
+
+Form layouts can be overridden by specifying a different layout class for the ```'form'``` key in ```layouts()``` method
+and then passing the custom layout to the controller's ```form()``` method.
+
+Grid layouts can be overridden by specifying a different layout class for the ```'grid'``` key in ```layouts()``` method.
+
+Out of box Arbory offers an alternative form layout - ```PanelLayout```, otherwise it is up to you to create these custom layouts.
+
+Example usage of ```PanelLayout```:
+
+```php
+/**
+     * Defined layouts
+     *
+     * @return array
+     */
+    public function layouts(): array
+    {
+        return [
+            'form' => PanelLayout::class,
+            'grid' => Layout::class,
+        ];
+    }
+
+    /**
+     * @param Form $form
+     * @param PanelLayout $layout
+     * @return Form
+     */
+    protected function form(Form $form, PanelLayout $layout)
+    {
+        $layout->panel('Main', $layout->grid(function (GridLayout $grid) use ($layout) {
+            $grid->column(12, $layout->fields(function (FieldSet $fields) {
+                $fields->text('title')
+                    ->setLabel('title')
+                    ->translatable();
+                $fields->slug('slug', 'title', $this->url('api', 'slug_generator'))
+                    ->translatable();
+                $fields->hasMany('images', function (Form\FieldSet $fieldSet) {
+                    $fieldSet->image('file');
+                })->sortable();
+            }));
+        }));
+```
